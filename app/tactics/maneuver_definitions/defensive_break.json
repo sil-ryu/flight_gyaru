@@ -1,0 +1,56 @@
+{
+  "id": "defensive_break",
+  "name": "Defensive break",
+  "category": "defensive",
+  "purpose": "A hard turn toward an attacker behind you. It spoils the attacker's lead, forces a high angle-off and can make the attacker overshoot.",
+  "preconditions": {"all": [{"fact": "declared_threat_behind", "eq": true}], "hold_s": 0},
+  "precondition_text": ["A threat behind you -- declared by you (the forward camera cannot see behind) or by the simulation"],
+  "requires": [],
+  "phases": [
+    {
+      "id": "break", "name": "Break",
+      "instruction": "Roll toward the attacker and pull hard.",
+      "why": "Turning across the attacker's path makes its required lead too large to follow.",
+      "checkpoint": "Hard turn held for a couple of seconds.",
+      "requires": [],
+      "advance_when": {"all": [{"fact": "time_in_phase", "gt": 2.5}], "hold_s": 0}
+    },
+    {
+      "id": "sustain", "name": "Sustain and watch",
+      "instruction": "Keep turning, but watch your speed. Look for the attacker sliding past.",
+      "why": "The break only works while you keep the turn; too slow and you become an easy target.",
+      "checkpoint": "Attacker observed in front of you (it overshot) or threat no longer declared.",
+      "requires": [],
+      "advance_when": {"any": [{"fact": "target_tracked", "eq": true}, {"fact": "declared_threat_behind", "eq": false}], "hold_s": 1.0},
+      "adapt_when": {"any": [{"fact": "losing_speed", "eq": true}], "hold_s": 1.5},
+      "adapt_instruction": "Speed is bleeding fast -- ease the pull slightly; keep turning but stay above your safe speed."
+    },
+    {
+      "id": "reverse", "name": "Reverse / counter",
+      "instruction": "The attacker is no longer behind you: reverse your turn toward where it went, find it, and settle in lag.",
+      "why": "An overshooting attacker is vulnerable; reversing turns defense into offense.",
+      "checkpoint": "Attacker tracked ahead and roughly in view.",
+      "requires": [],
+      "advance_when": {"all": [{"fact": "target_tracked", "eq": true}, {"fact": "target_offset", "lt": 0.3}], "hold_s": 1.0}
+    }
+  ],
+  "abort_when": {"any": [{"fact": "speed_low", "eq": true}], "hold_s": 0.8},
+  "recovery": {
+    "instruction": "Too slow to keep breaking. Unload, dive slightly to regain speed, and change direction.",
+    "why": "Breaking at low speed makes you predictable and slow -- regain energy first.",
+    "exit_when": {"all": [{"fact": "speed_low", "eq": false}], "hold_s": 1.5},
+    "resume_phase": "sustain",
+    "suggest": ["energy_recovery", "scissors"]
+  },
+  "exit_conditions_text": ["Attacker overshoots and appears in front of you", "Threat no longer declared"],
+  "common_mistakes": ["Breaking too early, when the attacker can still follow", "Breaking away from (not toward) the attacker", "Holding the break until all speed is gone"],
+  "uncertainty_notes": ["The forward view cannot see behind you; the threat must be declared and cannot be verified from the screen"],
+  "transitions": ["scissors", "lag_pursuit", "energy_recovery"],
+  "screen_guidance": {"type": "break_turn"},
+  "sim_reference": {"controller": "break"},
+  "schematic": {
+    "own": [[50, 10, "break"], [50, 30, "break"], [40, 44, "sustain"], [26, 50, "sustain"], [14, 46, "reverse"], [10, 34, "reverse"]],
+    "target": [[60, -6], [56, 14], [52, 34], [48, 52], [44, 68], [40, 84]],
+    "labels": [[56, 40, "attacker overshoots"], [6, 54, "hard turn toward threat"]]
+  }
+}

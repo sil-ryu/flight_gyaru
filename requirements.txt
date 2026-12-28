@@ -1,0 +1,12 @@
+# Core (required)
+PySide6>=6.6
+numpy>=1.26
+opencv-python>=4.9
+mss>=9.0
+
+# HUD OCR (optional but recommended; app runs without it and marks HUD values unavailable)
+rapidocr_onnxruntime>=1.3
+onnxruntime>=1.17
+
+# Tests
+pytest>=8.0

@@ -1,0 +1,48 @@
+{
+  "id": "sustained_turn",
+  "name": "Sustained turn",
+  "category": "positioning",
+  "purpose": "Turn at the bank and pull that your aircraft can hold without losing speed -- the foundation of every turning fight.",
+  "preconditions": {"all": [{"fact": "airspeed", "gt": 0}], "hold_s": 0.3},
+  "precondition_text": ["Airspeed is readable on the HUD (calibrate the airspeed region)"],
+  "requires": ["airspeed"],
+  "phases": [
+    {
+      "id": "roll_in", "name": "Roll in",
+      "instruction": "Roll to a steep bank, then pull smoothly into the turn.",
+      "why": "Lift must point into the turn before pulling; pulling first just climbs and bleeds speed.",
+      "checkpoint": "Turn established for a few seconds.",
+      "requires": ["airspeed"],
+      "advance_when": {"all": [{"fact": "time_in_phase", "gt": 2.5}], "hold_s": 0}
+    },
+    {
+      "id": "hold", "name": "Hold the turn",
+      "instruction": "Keep the pull where your speed stays steady. Ease off if speed drops, pull more if it rises.",
+      "why": "A sustained turn trades nothing: steady speed means you can keep turning indefinitely.",
+      "checkpoint": "Airspeed trend near zero for several seconds.",
+      "requires": ["airspeed", "airspeed_trend"],
+      "advance_when": {"all": [{"fact": "airspeed_trend", "gt": -3.0}, {"fact": "airspeed_trend", "lt": 6.0}, {"fact": "time_in_phase", "gt": 6.0}], "hold_s": 3.0},
+      "adapt_when": {"any": [{"fact": "airspeed_trend", "lt": -5.0}], "hold_s": 1.0},
+      "adapt_instruction": "Speed is dropping -- ease the pull slightly until the speed stops falling."
+    }
+  ],
+  "abort_when": {"any": [{"fact": "speed_low", "eq": true}], "hold_s": 0.8},
+  "recovery": {
+    "instruction": "Speed is below your safe minimum. Roll wings level, unload, and accelerate.",
+    "why": "Below your safe speed the aircraft cannot sustain the turn and risks a stall.",
+    "exit_when": {"all": [{"fact": "speed_low", "eq": false}, {"fact": "airspeed_trend", "ge": 0}], "hold_s": 1.5},
+    "resume_phase": "roll_in",
+    "suggest": ["energy_recovery"]
+  },
+  "exit_conditions_text": ["Speed held steady through the turn for several seconds"],
+  "common_mistakes": ["Pulling to the stall buffet and bleeding speed", "Letting the nose drop or climb instead of turning level", "Not watching the speed indicator while turning"],
+  "uncertainty_notes": ["Turn rate and bank angle are not observable from the screen; guidance uses HUD airspeed and its trend only"],
+  "transitions": ["energy_recovery", "lead_pursuit"],
+  "screen_guidance": {"type": "energy"},
+  "sim_reference": {"controller": "sustained_turn"},
+  "schematic": {
+    "own": [[50, 6, "roll_in"], [50, 22, "roll_in"], [60, 36, "hold"], [74, 44, "hold"], [86, 58, "hold"], [86, 74, "hold"], [74, 86, "hold"], [58, 86, "hold"]],
+    "target": [],
+    "labels": [[54, 60, "constant speed"], [30, 20, "roll, then pull"]]
+  }
+}

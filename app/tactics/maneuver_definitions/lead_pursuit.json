@@ -1,0 +1,58 @@
+{
+  "id": "lead_pursuit",
+  "name": "Lead pursuit",
+  "category": "offensive",
+  "purpose": "Point your nose ahead of the target's flight path so its motion carries it toward your aim -- the geometry needed for a gun solution and for closing distance quickly.",
+  "preconditions": {"all": [{"fact": "target_tracked", "eq": true}], "hold_s": 0.5},
+  "precondition_text": ["An aircraft-like target is tracked in your view", "You have enough speed to pull lead (check your HUD speed)"],
+  "requires": ["target_tracked"],
+  "phases": [
+    {
+      "id": "acquire", "name": "Acquire",
+      "instruction": "Turn to bring the target toward your aim reference.",
+      "why": "You cannot judge lead until the target is near your nose and its motion is readable.",
+      "checkpoint": "Target within roughly a quarter screen of the aim reference.",
+      "requires": ["target_offset"],
+      "advance_when": {"all": [{"fact": "target_offset", "lt": 0.22}], "hold_s": 0.6}
+    },
+    {
+      "id": "pull_lead", "name": "Pull lead",
+      "instruction": "Pull your aim ahead of the target, along the direction it is moving.",
+      "why": "A moving target travels while your bullets do; aiming at it means aiming where it was.",
+      "checkpoint": "Aim reference observed ahead of the target's apparent motion.",
+      "requires": ["target_offset", "target_apparent_speed"],
+      "advance_when": {"all": [{"fact": "aim_leading", "eq": true}], "hold_s": 0.8},
+      "adapt_when": {"any": [{"fact": "target_offset", "gt": 0.3}], "hold_s": 0.5},
+      "adapt_instruction": "The target moved away from the plan -- re-acquire it before pulling lead."
+    },
+    {
+      "id": "hold_lead", "name": "Hold lead",
+      "instruction": "Hold the lead steady and let the target slide toward your aim. Fire only short bursts.",
+      "why": "A steady lead lets you observe whether the target is drifting toward or away from your aim.",
+      "checkpoint": "Lead held; target appears larger as you close.",
+      "requires": ["target_offset", "target_apparent_speed"],
+      "advance_when": {"all": [{"fact": "target_size", "gt": 0.035}, {"fact": "time_in_phase", "gt": 2.0}], "hold_s": 0.8},
+      "adapt_when": {"any": [{"fact": "aim_trailing", "eq": true}, {"fact": "target_offset", "gt": 0.3}], "hold_s": 0.8},
+      "adapt_instruction": "Your observed aim is trailing the target -- increase lead or switch to lag pursuit."
+    }
+  ],
+  "abort_when": {"any": [{"fact": "overshoot_risk", "eq": true}, {"fact": "speed_low", "eq": true}], "hold_s": 0.6},
+  "recovery": {
+    "instruction": "Ease off the lead and drop into lag behind the target to control closure and keep speed.",
+    "why": "Too much lead at high closure causes an overshoot; too little speed leaves you unable to follow.",
+    "exit_when": {"all": [{"fact": "overshoot_risk", "eq": false, "missing_ok": true}, {"fact": "speed_low", "eq": false, "missing_ok": true}], "hold_s": 1.5},
+    "resume_phase": "acquire",
+    "suggest": ["lag_pursuit", "overshoot_recovery", "energy_recovery"]
+  },
+  "exit_conditions_text": ["Target appears large and steady near your lead point (apparent size, not measured range)", "Transition to lag pursuit if closure becomes too fast"],
+  "common_mistakes": ["Aiming directly at the target (pure pursuit) on a crossing shot", "Holding lead too long at high closure and overshooting", "Pulling so hard that speed bleeds away"],
+  "uncertainty_notes": ["Range cannot be measured from the screen; apparent size is only a hint", "Lead shown on screen is illustrative, not a ballistic solution"],
+  "transitions": ["lag_pursuit", "overshoot_recovery", "energy_recovery"],
+  "screen_guidance": {"type": "lead_point"},
+  "sim_reference": {"controller": "pursuit", "lead": 1.0},
+  "schematic": {
+    "own": [[50, 4, "acquire"], [48, 22, "acquire"], [42, 40, "pull_lead"], [30, 56, "pull_lead"], [16, 66, "hold_lead"], [6, 72, "hold_lead"]],
+    "target": [[86, 56], [74, 74], [56, 86], [36, 90], [18, 88], [4, 82]],
+    "labels": [[56, 26, "turn inside"], [10, 60, "nose ahead of target"]]
+  }
+}

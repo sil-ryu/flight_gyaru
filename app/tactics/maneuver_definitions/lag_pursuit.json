@@ -1,0 +1,58 @@
+{
+  "id": "lag_pursuit",
+  "name": "Lag pursuit",
+  "category": "offensive",
+  "purpose": "Keep your nose behind the target's flight path. You follow its turn on the outside, controlling closure and avoiding an overshoot while preserving speed.",
+  "preconditions": {"all": [{"fact": "target_tracked", "eq": true}], "hold_s": 0.5},
+  "precondition_text": ["An aircraft-like target is tracked in your view", "You are closing on, or turning with, the target"],
+  "requires": ["target_tracked"],
+  "phases": [
+    {
+      "id": "acquire", "name": "Acquire",
+      "instruction": "Bring the target into view near your aim reference.",
+      "why": "Lag is judged relative to the target's motion, which needs the target in view.",
+      "checkpoint": "Target within roughly a quarter screen of the aim reference.",
+      "requires": ["target_offset"],
+      "advance_when": {"all": [{"fact": "target_offset", "lt": 0.25}], "hold_s": 0.6}
+    },
+    {
+      "id": "set_lag", "name": "Set lag",
+      "instruction": "Keep your aim slightly behind the target's direction of travel -- follow its tail.",
+      "why": "Pointing behind the target stops you from cutting inside its turn too fast.",
+      "checkpoint": "Aim reference observed trailing the target's apparent motion.",
+      "requires": ["target_offset", "target_apparent_speed"],
+      "advance_when": {"all": [{"fact": "aim_trailing", "eq": true}], "hold_s": 1.0},
+      "adapt_when": {"any": [{"fact": "target_offset", "gt": 0.3}], "hold_s": 0.6},
+      "adapt_instruction": "The target is drifting off the plan -- tighten your turn just enough to keep it in view."
+    },
+    {
+      "id": "convert", "name": "Convert",
+      "instruction": "Close gradually while in lag, then ease toward lead when the target is steady in your view.",
+      "why": "Lag buys time; conversion to lead is needed before any firing opportunity.",
+      "checkpoint": "Target steady and slowly growing in apparent size.",
+      "requires": ["target_offset"],
+      "advance_when": {"all": [{"fact": "target_offset", "lt": 0.12}, {"fact": "target_apparent_speed", "lt": 0.06}, {"fact": "time_in_phase", "gt": 2.0}], "hold_s": 1.0},
+      "adapt_when": {"any": [{"fact": "target_receding", "eq": true}], "hold_s": 1.5},
+      "adapt_instruction": "The target appears to be pulling away -- reduce lag slightly so you stop losing ground."
+    }
+  ],
+  "abort_when": {"any": [{"fact": "speed_low", "eq": true}], "hold_s": 0.8},
+  "recovery": {
+    "instruction": "Speed is too low to keep following. Ease the turn and recover energy before re-engaging.",
+    "why": "A slow aircraft in lag cannot convert and becomes a target itself.",
+    "exit_when": {"all": [{"fact": "speed_low", "eq": false}], "hold_s": 1.5},
+    "resume_phase": "acquire",
+    "suggest": ["energy_recovery"]
+  },
+  "exit_conditions_text": ["Target held steady near the aim reference: convert to lead pursuit", "Target pulling away: reduce lag or disengage"],
+  "common_mistakes": ["Too much lag: the target escapes out of view", "Forgetting to convert -- lag alone never produces a shot", "Sacrificing speed to stay on the target's tail"],
+  "uncertainty_notes": ["Lag is judged from apparent on-screen motion, which also includes your own rotation"],
+  "transitions": ["lead_pursuit", "energy_recovery"],
+  "screen_guidance": {"type": "lag_point"},
+  "sim_reference": {"controller": "pursuit", "lead": -0.8},
+  "schematic": {
+    "own": [[50, 4, "acquire"], [56, 22, "acquire"], [64, 40, "set_lag"], [66, 56, "set_lag"], [58, 70, "convert"], [44, 78, "convert"]],
+    "target": [[86, 56], [76, 72], [62, 84], [44, 90], [26, 90], [10, 84]],
+    "labels": [[74, 30, "stay outside"], [40, 70, "nose behind target"]]
+  }
+}

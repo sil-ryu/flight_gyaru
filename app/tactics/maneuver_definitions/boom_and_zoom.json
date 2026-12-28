@@ -1,0 +1,57 @@
+{
+  "id": "boom_and_zoom",
+  "name": "Boom and zoom",
+  "category": "offensive",
+  "purpose": "Attack from an altitude advantage with a fast diving pass, then convert the speed back into altitude instead of turning with the target.",
+  "preconditions": {"all": [{"fact": "declared_altitude_advantage", "eq": true}], "hold_s": 0},
+  "precondition_text": ["You are above the target (declared by you; target altitude is not measurable from the screen)", "Airspeed and altitude readable on the HUD"],
+  "requires": ["altitude"],
+  "phases": [
+    {
+      "id": "dive", "name": "Dive",
+      "instruction": "Dive toward a point ahead of the target. Let speed build -- don't over-pull.",
+      "why": "Your altitude converts into speed the target cannot match.",
+      "checkpoint": "Altitude decreasing, target in view.",
+      "requires": ["altitude", "altitude_trend"],
+      "advance_when": {"all": [{"fact": "altitude_trend", "lt": -15.0}, {"fact": "target_tracked", "eq": true}], "hold_s": 1.0}
+    },
+    {
+      "id": "pass", "name": "Fast pass",
+      "instruction": "Take your snapshot only if the lead is right, then keep going. Do not turn with the target.",
+      "why": "Turning with a slower target throws away the energy advantage that keeps you safe.",
+      "checkpoint": "The target passes out of view (behind or below you).",
+      "requires": ["altitude"],
+      "advance_when": {"any": [{"fact": "track_lost_recently", "eq": true}, {"fact": "target_tracked", "eq": false}, {"fact": "time_in_phase", "gt": 9.0}], "hold_s": 0.3},
+      "adapt_when": {"any": [{"fact": "target_offset", "gt": 0.3}], "hold_s": 1.0},
+      "adapt_instruction": "The target is out of your dive line -- don't chase it. Extend and set up another pass."
+    },
+    {
+      "id": "zoom", "name": "Zoom climb",
+      "instruction": "Pull up smoothly and climb away, trading speed back into altitude.",
+      "why": "Altitude is stored energy for the next attack -- and safety from the target.",
+      "checkpoint": "Altitude increasing while speed stays above your safe minimum.",
+      "requires": ["altitude", "altitude_trend"],
+      "advance_when": {"all": [{"fact": "altitude_trend", "gt": 8.0}, {"fact": "time_in_phase", "gt": 4.0}], "hold_s": 2.0}
+    }
+  ],
+  "abort_when": {"any": [{"fact": "speed_low", "eq": true}], "hold_s": 0.8},
+  "recovery": {
+    "instruction": "Speed is too low to keep climbing. Push the nose down to level flight and accelerate.",
+    "why": "A zoom climb that runs out of speed leaves you hanging, slow and predictable.",
+    "exit_when": {"all": [{"fact": "speed_low", "eq": false}], "hold_s": 1.5},
+    "resume_phase": "dive",
+    "suggest": ["energy_recovery"]
+  },
+  "exit_conditions_text": ["Back above the target with speed to spare: set up the next pass"],
+  "common_mistakes": ["Turning with the target after the pass", "Diving too steeply and overshooting into the ground", "Zooming until the aircraft stalls"],
+  "uncertainty_notes": ["Relative altitude to the target cannot be measured from the screen", "Your own altitude depends on HUD calibration"],
+  "transitions": ["energy_recovery", "lead_pursuit"],
+  "screen_guidance": {"type": "lead_point"},
+  "sim_reference": {"controller": "boom_zoom"},
+  "schematic": {
+    "own": [[10, 90, "dive"], [26, 74, "dive"], [44, 52, "pass"], [58, 40, "pass"], [72, 48, "zoom"], [82, 66, "zoom"], [88, 86, "zoom"]],
+    "target": [[30, 40], [44, 40], [58, 38], [72, 36], [86, 34]],
+    "labels": [[4, 70, "side view: dive"], [70, 26, "don't turn with it"], [74, 82, "zoom up"]],
+    "view": "side"
+  }
+}

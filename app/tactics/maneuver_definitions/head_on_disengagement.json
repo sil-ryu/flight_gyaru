@@ -1,0 +1,56 @@
+{
+  "id": "head_on_disengagement",
+  "name": "Head-on disengagement",
+  "category": "defensive",
+  "purpose": "Avoid a prolonged head-on exchange: offset your flight path, avoid a collision course, pass, and extend before re-engaging on your own terms.",
+  "preconditions": {"any": [{"fact": "head_on_geometry", "eq": true}], "hold_s": 0.5},
+  "precondition_text": ["Target near your nose, growing quickly in apparent size, with little sideways motion"],
+  "requires": [],
+  "phases": [
+    {
+      "id": "offset", "name": "Offset",
+      "instruction": "Turn slightly off the target's line so you are no longer nose-to-nose.",
+      "why": "A head-on pass rewards the heavier guns and risks collision; offsetting denies both.",
+      "checkpoint": "Target moves off your nose while still approaching.",
+      "requires": ["target_tracked"],
+      "advance_when": {"all": [{"fact": "target_offset", "gt": 0.07}], "hold_s": 0.6}
+    },
+    {
+      "id": "pass", "name": "Pass",
+      "instruction": "Keep the offset and let the target pass. Don't turn back into it yet.",
+      "why": "Turning early hands the opponent a firing opportunity.",
+      "checkpoint": "The target passes out of view.",
+      "requires": [],
+      "advance_when": {"any": [{"fact": "target_tracked", "eq": false}, {"fact": "track_lost_recently", "eq": true}], "hold_s": 0.4},
+      "adapt_when": {"any": [{"fact": "target_offset", "lt": 0.04}], "hold_s": 0.6},
+      "adapt_instruction": "The target is back on your nose -- increase your offset."
+    },
+    {
+      "id": "extend", "name": "Extend",
+      "instruction": "Fly straight and fast for a few seconds before choosing your next move.",
+      "why": "Separation gives you time to choose a turn direction and keep your speed.",
+      "checkpoint": "A few seconds of straight flight after the pass.",
+      "requires": [],
+      "advance_when": {"all": [{"fact": "time_in_phase", "gt": 4.0}], "hold_s": 0}
+    }
+  ],
+  "abort_when": {"all": [{"fact": "target_offset", "lt": 0.03}, {"fact": "target_closing_fast", "eq": true}, {"fact": "target_size", "gt": 0.03}], "hold_s": 0.3},
+  "recovery": {
+    "instruction": "Collision risk: break away from the target's line now -- any direction away from its nose.",
+    "why": "The target fills your nose and is closing fast.",
+    "exit_when": {"any": [{"fact": "target_offset", "gt": 0.06}, {"fact": "target_tracked", "eq": false}], "hold_s": 0.3},
+    "resume_phase": "pass",
+    "suggest": []
+  },
+  "exit_conditions_text": ["Target passed and you have extended away"],
+  "common_mistakes": ["Holding the head-on for a low-percentage shot", "Turning back into the target too early", "Flying straight into a collision"],
+  "uncertainty_notes": ["Closure is inferred from growth of apparent size; range and closure speed are not measured"],
+  "transitions": ["sustained_turn", "boom_and_zoom"],
+  "screen_guidance": {"type": "offset_away"},
+  "sim_reference": {"controller": "head_on"},
+  "schematic": {
+    "own": [[50, 4, "offset"], [52, 24, "offset"], [60, 42, "pass"], [64, 60, "pass"], [64, 80, "extend"], [64, 96, "extend"]],
+    "target": [[50, 98], [48, 78], [44, 58], [40, 38], [38, 18], [38, 0]],
+    "labels": [[70, 30, "offset off its line"], [70, 88, "extend"]]
+  }
+}

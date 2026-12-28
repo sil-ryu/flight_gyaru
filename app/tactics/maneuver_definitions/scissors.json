@@ -1,0 +1,56 @@
+{
+  "id": "scissors",
+  "name": "Scissors",
+  "category": "defensive",
+  "purpose": "A series of turn reversals with an opponent alongside or just ahead. Each reversal aims to make the opponent fly out in front of you.",
+  "preconditions": {"all": [{"fact": "target_tracked", "eq": true}, {"fact": "target_crossing", "eq": true}], "hold_s": 0.5},
+  "precondition_text": ["Target close and crossing your view, typically after an overshoot", "Speeds roughly matched"],
+  "requires": ["target_tracked"],
+  "phases": [
+    {
+      "id": "first_reversal", "name": "First reversal",
+      "instruction": "As the target crosses your nose, reverse your turn back toward it.",
+      "why": "Reversing as it crosses keeps you behind its wing line instead of letting it gain angle.",
+      "checkpoint": "A crossing reversal is observed.",
+      "requires": ["target_lateral_rate"],
+      "advance_when": {"all": [{"fact": "crossing_reversals", "ge": 1}], "hold_s": 0}
+    },
+    {
+      "id": "keep_scissoring", "name": "Keep reversing",
+      "instruction": "Keep reversing each time it crosses. Fly slightly slower than it -- slower wins the scissors.",
+      "why": "The slower aircraft advances less per reversal, so the opponent drifts ahead.",
+      "checkpoint": "Several reversals observed with the target staying in view.",
+      "requires": ["target_lateral_rate"],
+      "advance_when": {"all": [{"fact": "crossing_reversals", "ge": 3}], "hold_s": 0},
+      "adapt_when": {"any": [{"fact": "target_offset", "gt": 0.32}], "hold_s": 1.0},
+      "adapt_instruction": "The target is moving out of view -- reverse earlier so it stays in front of you."
+    },
+    {
+      "id": "gain_position", "name": "Take position",
+      "instruction": "The target is ending up ahead. Stop reversing, settle behind it, and convert to lag pursuit.",
+      "why": "Once the opponent is ahead you have the offensive position.",
+      "checkpoint": "Target steady ahead of you.",
+      "requires": ["target_offset"],
+      "advance_when": {"all": [{"fact": "target_offset", "lt": 0.15}, {"fact": "target_apparent_speed", "lt": 0.08}], "hold_s": 1.0}
+    }
+  ],
+  "abort_when": {"any": [{"fact": "speed_low", "eq": true}], "hold_s": 0.8},
+  "recovery": {
+    "instruction": "Speed is critically low -- stop the scissors, unload and separate if you can.",
+    "why": "A scissors at stall speed is lost by whoever departs controlled flight first.",
+    "exit_when": {"all": [{"fact": "speed_low", "eq": false}], "hold_s": 1.5},
+    "resume_phase": "first_reversal",
+    "suggest": ["energy_recovery"]
+  },
+  "exit_conditions_text": ["Target ends up steady in front of you", "Speed too low: disengage"],
+  "common_mistakes": ["Reversing late, letting the opponent gain angle", "Flying faster than the opponent and overshooting", "Stalling during a reversal"],
+  "uncertainty_notes": ["Reversals are detected from the target's apparent left/right motion only"],
+  "transitions": ["lag_pursuit", "energy_recovery"],
+  "screen_guidance": {"type": "reversal"},
+  "sim_reference": {"controller": "scissors"},
+  "schematic": {
+    "own": [[44, 6, "first_reversal"], [60, 22, "first_reversal"], [44, 40, "keep_scissoring"], [60, 58, "keep_scissoring"], [48, 74, "gain_position"], [50, 86, "gain_position"]],
+    "target": [[58, 10], [40, 28], [60, 48], [38, 66], [54, 86], [52, 98]],
+    "labels": [[70, 30, "reverse"], [24, 60, "reverse again"]]
+  }
+}

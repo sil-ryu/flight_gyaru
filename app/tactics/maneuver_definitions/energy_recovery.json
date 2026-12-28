@@ -1,0 +1,49 @@
+{
+  "id": "energy_recovery",
+  "name": "Energy recovery",
+  "category": "recovery",
+  "purpose": "Rebuild speed after a hard fight: unload the wings, use a shallow dive if altitude allows, and avoid turning until speed is back.",
+  "preconditions": {"all": [{"fact": "speed_low", "eq": true}], "hold_s": 0.5},
+  "precondition_text": ["Airspeed below your configured safe minimum, or falling fast"],
+  "requires": ["airspeed"],
+  "phases": [
+    {
+      "id": "unload", "name": "Unload",
+      "instruction": "Roll wings level and relax the pull. Full throttle.",
+      "why": "Pulling g creates drag; unloading is the fastest way to stop losing speed.",
+      "checkpoint": "Speed stops falling.",
+      "requires": ["airspeed", "airspeed_trend"],
+      "advance_when": {"all": [{"fact": "airspeed_trend", "gt": 0.0}], "hold_s": 1.0}
+    },
+    {
+      "id": "accelerate", "name": "Accelerate",
+      "instruction": "Hold a shallow dive or level flight and let speed build.",
+      "why": "A small amount of altitude buys speed quickly; avoid turning while you accelerate.",
+      "checkpoint": "Speed back above your safe minimum with margin.",
+      "requires": ["airspeed", "airspeed_trend"],
+      "advance_when": {"all": [{"fact": "speed_margin", "gt": 60.0}], "hold_s": 1.5},
+      "adapt_when": {"any": [{"fact": "airspeed_trend", "lt": -2.0}], "hold_s": 2.0},
+      "adapt_instruction": "Speed is falling again -- you are still pulling or climbing. Unload further."
+    }
+  ],
+  "abort_when": {"any": [{"fact": "altitude", "lt": 150.0}], "hold_s": 0.5},
+  "recovery": {
+    "instruction": "Too low to dive: level off and accelerate in level flight.",
+    "why": "Trading altitude for speed near the ground is dangerous.",
+    "exit_when": {"all": [{"fact": "altitude", "ge": 150.0}], "hold_s": 1.0},
+    "resume_phase": "accelerate",
+    "suggest": []
+  },
+  "exit_conditions_text": ["Airspeed comfortably above your safe minimum"],
+  "common_mistakes": ["Continuing to turn while slow", "Climbing to escape, losing even more speed", "Diving too close to the ground"],
+  "uncertainty_notes": ["Safe minimum speed is a setting -- set it for your aircraft"],
+  "transitions": ["sustained_turn", "boom_and_zoom"],
+  "screen_guidance": {"type": "energy"},
+  "sim_reference": {"controller": "energy_recovery"},
+  "schematic": {
+    "own": [[10, 70, "unload"], [30, 66, "unload"], [50, 58, "accelerate"], [70, 52, "accelerate"], [90, 50, "accelerate"]],
+    "target": [],
+    "labels": [[8, 80, "side view: wings level"], [52, 44, "shallow dive"]],
+    "view": "side"
+  }
+}

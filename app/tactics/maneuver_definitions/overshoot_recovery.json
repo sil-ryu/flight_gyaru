@@ -1,0 +1,54 @@
+{
+  "id": "overshoot_recovery",
+  "name": "Overshoot recovery",
+  "category": "recovery",
+  "purpose": "When you are closing too fast to stay behind a turning target, take the fight out of the turn plane (a high yo-yo) to bleed closure and drop back into lag.",
+  "preconditions": {"any": [{"fact": "overshoot_risk", "eq": true}], "hold_s": 0.4},
+  "precondition_text": ["Target growing quickly in apparent size while sliding away from your aim reference"],
+  "requires": [],
+  "phases": [
+    {
+      "id": "stop_pull", "name": "Stop chasing",
+      "instruction": "Stop pulling toward the target's nose. Roll out of its turn plane and lift your nose up.",
+      "why": "Pulling harder at high closure just puts you in front of the target.",
+      "checkpoint": "Closure starts to reduce.",
+      "requires": [],
+      "advance_when": {"any": [{"fact": "target_closing_fast", "eq": false}, {"fact": "time_in_phase", "gt": 2.0}], "hold_s": 0.5}
+    },
+    {
+      "id": "yoyo", "name": "Yo-yo",
+      "instruction": "Climb slightly above the target's turn, then roll back down toward its tail.",
+      "why": "Going vertical trades speed for altitude and reduces your turn radius relative to the target.",
+      "checkpoint": "Closure reduced; target no longer growing quickly.",
+      "requires": [],
+      "advance_when": {"any": [{"fact": "target_closing", "eq": false}, {"fact": "time_in_phase", "gt": 5.0}], "hold_s": 0.8}
+    },
+    {
+      "id": "reacquire_lag", "name": "Re-acquire in lag",
+      "instruction": "Settle behind the target in lag pursuit at a controlled closure.",
+      "why": "From lag you can choose when to convert to lead again.",
+      "checkpoint": "Target tracked in view without fast closure.",
+      "requires": ["target_tracked"],
+      "advance_when": {"all": [{"fact": "target_tracked", "eq": true}, {"fact": "target_closing_fast", "eq": false}, {"fact": "target_offset", "lt": 0.25}], "hold_s": 1.0}
+    }
+  ],
+  "abort_when": {"any": [{"fact": "speed_low", "eq": true}], "hold_s": 0.8},
+  "recovery": {
+    "instruction": "Too slow after the yo-yo -- level off and recover speed before re-engaging.",
+    "why": "A yo-yo costs speed; don't let it leave you slow behind the target.",
+    "exit_when": {"all": [{"fact": "speed_low", "eq": false}], "hold_s": 1.5},
+    "resume_phase": "reacquire_lag",
+    "suggest": ["energy_recovery"]
+  },
+  "exit_conditions_text": ["Back behind the target in lag with controlled closure"],
+  "common_mistakes": ["Pulling harder instead of going out of plane", "Over-doing the yo-yo and losing the target", "Throttling back too late"],
+  "uncertainty_notes": ["Closure is inferred from apparent size growth, not measured"],
+  "transitions": ["lag_pursuit", "energy_recovery"],
+  "screen_guidance": {"type": "lag_point"},
+  "sim_reference": {"controller": "yoyo"},
+  "schematic": {
+    "own": [[50, 4, "stop_pull"], [52, 24, "stop_pull"], [60, 42, "yoyo"], [66, 58, "yoyo"], [58, 70, "reacquire_lag"], [46, 78, "reacquire_lag"]],
+    "target": [[70, 40], [64, 56], [54, 68], [42, 76], [28, 80], [14, 80]],
+    "labels": [[72, 50, "up and out of plane"], [30, 66, "back into lag"]]
+  }
+}

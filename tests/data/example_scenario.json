@@ -1,0 +1,12 @@
+{
+  "id": "example_weave_lag",
+  "title": "Example: lag pursuit on a weaving target",
+  "maneuver_id": "lag_pursuit",
+  "description": "Custom scenario file example: a target weaves left and right ahead of you.",
+  "own": {"pos": [0, 0, 1800], "heading": 0, "pitch": 0, "speed_kmh": 450},
+  "target": {"range": 800, "bearing": 10, "rel_alt": 0, "rel_heading": -20, "speed_kmh": 400},
+  "target_controller": {"controller": "weave", "g": 2.5, "period": 7.0},
+  "student_controller": {"controller": "pursuit", "lead": -0.6},
+  "duration_s": 30.0,
+  "notes": "Fields mirror app.training.scenario_generator.ScenarioSpec."
+}
